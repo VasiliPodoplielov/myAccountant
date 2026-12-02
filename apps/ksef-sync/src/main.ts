@@ -10,6 +10,7 @@
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { createTelegram, loadTelegramConfig, trySend, type Notifier } from '@jdg/notify';
 import { applicationDefault, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { KsefClient } from './api';
@@ -33,7 +34,36 @@ function identityFrom(config: Config) {
   return loadIdentity(readFileSync(config.certFile, 'utf8'), readFileSync(config.keyFile, 'utf8'), passphrase);
 }
 
+/** Telegram власника; без налаштувань чи з хибними налаштуваннями сповіщень немає, а синхронізація йде далі */
+function telegramNotifier(): Notifier | null {
+  try {
+    const config = loadTelegramConfig(process.env, (path) => {
+      checkSecretFile(path);
+      return readFileSync(path, 'utf8');
+    });
+    return config ? createTelegram(config) : null;
+  } catch (e) {
+    log(`Telegram вимкнено: ${(e as Error).message}`);
+    return null;
+  }
+}
+
 async function sync(): Promise<number> {
+  const notifier = telegramNotifier();
+  try {
+    return await syncWith(notifier);
+  } catch (e) {
+    // збій до запуску (налаштування, сертифікат, Firebase): runOnce ще не стартував і сам не повідомить
+    await trySend(
+      notifier,
+      `⚠️ KSeF: синхронізація не стартувала\n${e instanceof Error ? `${e.name}: ${e.message}` : String(e)}`,
+      log,
+    );
+    throw e;
+  }
+}
+
+async function syncWith(notifier: Notifier | null): Promise<number> {
   const config = loadConfig();
   const credentials = process.env.GOOGLE_APPLICATION_CREDENTIALS;
   if (!credentials) throw new ConfigError('Не задано GOOGLE_APPLICATION_CREDENTIALS (ключ service account Firebase)');
@@ -49,6 +79,7 @@ async function sync(): Promise<number> {
     nip: config.nip,
     startFrom: config.startFrom,
     env: config.env,
+    notifier,
     log,
   });
   return run.ok ? 0 : 1;

@@ -129,6 +129,13 @@ export interface YearSettings {
   openingVatCarry?: number;
 }
 
+/** Налаштування, з якими рахується рік, поки їх не заповнено (застосунок і сервіс нагадувань) */
+export const EMPTY_SETTINGS: YearSettings = {
+  chorobowe: false,
+  prevDecemberIncome: null,
+  prevDecemberContributions: null,
+};
+
 export interface YearInput {
   incomes: Income[];
   costs: Cost[];

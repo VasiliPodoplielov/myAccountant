@@ -3,7 +3,7 @@ rules_version = '2';
 // Доступ мають лише власник (uid) і лише з allowlist: документ meta/allowlist { emails: [...] }.
 // meta/allowlist клієнту недоступний ні на читання, ні на запис: список веде власник у консолі Firebase.
 // Адреси в allowlist зберігати малими літерами.
-// Серверні сервіси (firebase-admin) правила обходять, тож ksefInbox і ksefSync пишуть вони (apps/ksef-sync).
+// Серверні сервіси (firebase-admin) правила обходять, тож ksefInbox і ksefSync пишуть вони (apps/ksef-sync), а notifyState — apps/telegram-notify (клієнту закритий за замовчуванням).
 service cloud.firestore {
   match /databases/{database}/documents {
 

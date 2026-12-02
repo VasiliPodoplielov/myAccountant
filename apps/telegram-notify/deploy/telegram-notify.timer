@@ -1,0 +1,11 @@
+# Раз на добу вранці: нагадування за 3 дні до терміну і в сам день
+[Unit]
+Description=JDG Ledger: codzienne przypomnienia o terminach
+
+[Timer]
+OnCalendar=*-*-* 08:00:00 Europe/Warsaw
+RandomizedDelaySec=5m
+Persistent=true
+
+[Install]
+WantedBy=timers.target
