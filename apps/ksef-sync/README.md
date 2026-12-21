@@ -19,7 +19,8 @@
 - **Запис**: наявний запис ніколи не перезаписується (статус міг змінити власник). Фактура, яку не вдалося
   розібрати, теж записується — з `parseError` і XML. Якщо хеш XML не збігся з метаданими — `hashMismatch`.
 - **Помилки**: запуск завершується з кодом 1 (systemd позначає його невдалим), підсумок у
-  `ksefSync/state.lastRun`, деталі в journald. Сповіщення в Telegram — окремий етап 9.1 у `ROADMAP.md`.
+  `ksefSync/state.lastRun`, деталі в journald. Про помилку (і про фактури з `parseError`/`hashMismatch`) сервіс пише в Telegram, якщо задано
+  `TELEGRAM_BOT_TOKEN_FILE` і `TELEGRAM_CHAT_ID` (див. `deploy/ksef-sync.env.example`); збій Telegram синхронізацію не ламає.
 
 Документація API: [github.com/CIRFMF/ksef-docs](https://github.com/CIRFMF/ksef-docs) (OpenAPI 2.9.0).
 

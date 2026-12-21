@@ -15,7 +15,7 @@ npm workspaces (`apps/*`, `packages/*`), усі команди запускаю�
 
 «Прогнати перевірки» нижче означає всі чотири.
 
-Тести `packages/firestore-rules` і `apps/ksef-sync` запускають емулятор Firestore: потрібна **JDK 21+** (`java -version`) і доступ до `firebase-tools`. На Windows, якщо емулятор падає з `Unable to establish loopback connection`, задайте `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=C:\jtmp -Djava.io.tmpdir=C:\jtmp` (тека має існувати).
+Тести `packages/firestore-rules`, `apps/ksef-sync` і `apps/telegram-notify` запускають емулятор Firestore: потрібна **JDK 21+** (`java -version`) і доступ до `firebase-tools`. На Windows, якщо емулятор падає з `Unable to establish loopback connection`, задайте `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=C:\jtmp -Djava.io.tmpdir=C:\jtmp` (тека має існувати).
 
 ## Git
 
@@ -37,7 +37,7 @@ npm workspaces (`apps/*`, `packages/*`), усі команди запускаю�
 
 - `git commit` і `git push` — лише на пряму вимогу розробника («закоміть», «запуш»). Завершена задача чи успішні тести не є дозволом.
 - «Закоміть» не означає «запуш»: кожна дія потребує окремої вимоги. PR створюється одразу після push без окремого прохання.
-- Порядок: рев'ю → виправлення → коміт → push → PR.
+- Порядок: рев'ю → виправлення → коміт → push → PR. Увесь порядок виконує скіл `/ship-dev` (`.claude/skills/ship-dev`).
 - Перед комітом:
   1. `git fetch`, потім code review усіх змін гілки й робочого дерева: `git diff --merge-base origin/dev` плюс неотрековані файли (`git status --short`).
   2. Самостійно виправити всі знайдені баги, не чекаючи окремого прохання. Не виправляти лише те, що потребує рішення розробника: назвати це у звіті з причиною.

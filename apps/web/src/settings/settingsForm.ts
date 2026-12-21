@@ -51,9 +51,5 @@ export function fromSettingsForm(f: SettingsForm): SettingsFormResult {
   return { ok: true, settings };
 }
 
-/** Налаштування, з якими рахується рік, поки їх не заповнено */
-export const EMPTY_SETTINGS: YearSettings = {
-  chorobowe: false,
-  prevDecemberIncome: null,
-  prevDecemberContributions: null,
-};
+/** Налаштування, з якими рахується рік, поки їх не заповнено: спільні з сервісом нагадувань */
+export { EMPTY_SETTINGS } from '@jdg/core';

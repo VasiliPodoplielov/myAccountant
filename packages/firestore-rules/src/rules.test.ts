@@ -529,6 +529,24 @@ describe('ksefInbox', () => {
   });
 });
 
+describe('notifyState', () => {
+  const path = `users/${OWNER.uid}/notifyState/reminders`;
+
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), path), { sent: { '2026-11-20:3': '2026-11-17T07:00:00Z' } });
+    });
+  });
+
+  it('закритий для клієнта повністю: позначки веде лише сервіс нагадувань', async () => {
+    for (const db of [as(OWNER), as(STRANGER), env.unauthenticatedContext().firestore()]) {
+      await assertFails(getDoc(doc(db, path)));
+      await assertFails(setDoc(doc(db, path), { sent: {} }));
+      await assertFails(deleteDoc(doc(db, path)));
+    }
+  });
+});
+
 describe('ksefSync', () => {
   const path = `users/${OWNER.uid}/ksefSync/state`;
 

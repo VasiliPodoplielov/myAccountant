@@ -10,6 +10,8 @@ export * from './jpk';
 export * from './jpkImport';
 export * from './reference';
 export * from './deadlines';
+export * from './payments';
+export * from './reminders';
 export * from './closing';
 export * from './duplicates';
 export * from './backup';
