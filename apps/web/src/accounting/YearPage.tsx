@@ -1,4 +1,4 @@
-import { isClosed, TAX_CONFIG } from '@jdg/core';
+import { isClosed } from '@jdg/core';
 import { Alert, Anchor, Badge, Button, Group, Loader, Select, Stack, Table, Text, Title } from '@mantine/core';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -9,11 +9,10 @@ import { kpirCosts, yearTotals } from './accountingView';
 import { periodKey } from './closeView';
 import { YEAR_CSV_HEADER, yearCsvRows } from './exportCsv';
 import { useLedgerYear } from './useLedgerYear';
-
-const YEARS = Object.keys(TAX_CONFIG);
+import { defaultYear, TAX_YEARS } from '../years';
 
 export function YearPage() {
-  const [year, setYear] = useState(YEARS.at(-1)!);
+  const [year, setYear] = useState(defaultYear);
   const ledger = useLedgerYear(Number(year));
 
   if (ledger.status === 'error') {
@@ -39,7 +38,7 @@ export function YearPage() {
           )}
           <Select
             label="Рік"
-            data={YEARS}
+            data={TAX_YEARS}
             value={year}
             onChange={(v) => v && setYear(v)}
             allowDeselect={false}

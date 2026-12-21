@@ -1,4 +1,3 @@
-import { TAX_CONFIG } from '@jdg/core';
 import { Alert, Anchor, Badge, Group, Loader, Select, Stack, Table, Text, Title } from '@mantine/core';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -6,11 +5,10 @@ import { formatPln } from '../format';
 import { MONTH_NAMES } from '../reconciliation/referenceForm';
 import { formatDate, localToday, yearDeadlines } from './accountingView';
 import { useLedgerYear } from './useLedgerYear';
-
-const YEARS = Object.keys(TAX_CONFIG);
+import { defaultYear, TAX_YEARS } from '../years';
 
 export function CalendarPage() {
-  const [year, setYear] = useState(YEARS.at(-1)!);
+  const [year, setYear] = useState(defaultYear);
   const ledger = useLedgerYear(Number(year));
 
   if (ledger.status === 'error') {
@@ -25,7 +23,14 @@ export function CalendarPage() {
     <Stack maw={900}>
       <Group justify="space-between" align="end">
         <Title order={2}>Календар термінів</Title>
-        <Select label="Рік" data={YEARS} value={year} onChange={(v) => v && setYear(v)} allowDeselect={false} w={120} />
+        <Select
+          label="Рік"
+          data={TAX_YEARS}
+          value={year}
+          onChange={(v) => v && setYear(v)}
+          allowDeselect={false}
+          w={120}
+        />
       </Group>
       <Text size="sm" c="dimmed">
         ZUS, zdrowotna і zaliczka PIT — до 20-го числа наступного місяця, VAT (JPK_V7M) — до 25-го. Якщо термін припадає

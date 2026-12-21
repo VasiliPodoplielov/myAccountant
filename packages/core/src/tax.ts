@@ -52,6 +52,39 @@ export const TAX_CONFIG: Partial<Record<number, TaxYearConfig>> = {
     pitRate: 0.19,
     salesVatRate: 0.23,
   },
+  /**
+   * Джерела (перевірено 2026-12-21):
+   * - zusBase: 60% прогнозованого przeciętnego wynagrodzenia 10 033 zł (art. 18 ust. 8 ustawy o sus) — obwieszczenie
+   *   MRPiPS z 3.11.2026, M.P. 2026 poz. 1098: https://monitorpolski.gov.pl/MP/2026/1098
+   * - zusRates: без змін з 2026 (wypadkowa 1,67% — платник до 9 застрахованих):
+   *   https://www.biznes.gov.pl/pl/portal/00274
+   * - healthRate 4,9% і мінімум 9% мінімальної зарплати на перший день року składkowego (лютий–січень):
+   *   https://www.biznes.gov.pl/pl/portal/001052
+   * - healthMinJanuary: січень 2027 — останній місяць року składkowego 2026/27, 432,54 zł (9% від 4 806 zł):
+   *   https://www.zus.pl/-/informacja-w-sprawie-podstawy-wymiaru-sk%C5%82adki-oraz-kwoty-sk%C5%82adki-na-ubezpieczenie-zdrowotne-w-2026-r.
+   * - healthMin: 9% від мінімальної зарплати 4 950 zł з 1.01.2027 — rozporządzenie RM z 14.09.2026, Dz.U. 2026 poz. 1213:
+   *   https://dziennikustaw.gov.pl/DU/2026/1213
+   * - healthDeductionLimit 15 100 zł — obwieszczenie MFiG z 16.11.2026, M.P. 2026 poz. 1163:
+   *   https://monitorpolski.gov.pl/MP/2026/1163
+   * - pitRate 19% (art. 30c ust. 1 PIT) і salesVatRate 23% (art. 146ef ust. 1 VAT) — без змін.
+   */
+  2027: {
+    year: 2027,
+    zusBase: 601_980,
+    zusRates: {
+      emerytalna: 0.1952,
+      rentowa: 0.08,
+      chorobowa: 0.0245,
+      wypadkowa: 0.0167,
+      funduszPracy: 0.0245,
+    },
+    healthRate: 0.049,
+    healthMinJanuary: 43_254,
+    healthMin: 44_550,
+    healthDeductionLimit: 1_510_000,
+    pitRate: 0.19,
+    salesVatRate: 0.23,
+  },
 };
 
 // ---------------------------------------------------------------- categories
