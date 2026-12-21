@@ -8,7 +8,10 @@ import {
   closingChecklist,
   documentPeriods,
   isClosed,
+  isOwnBooksPeriod,
+  manualChecks,
   needsStamp,
+  OWN_BOOKS_CHECKS,
   reopenedRecord,
   snapshotDrift,
   withoutTouchedPeriods,
@@ -44,6 +47,7 @@ const report = (over: Partial<MonthReport> = {}): MonthReport => ({
 });
 
 const ready = (over: Partial<ChecklistInput> = {}): ChecklistInput => ({
+  year: 2026,
   month: 3,
   result,
   report: report(),
@@ -120,6 +124,64 @@ describe('closingChecklist', () => {
   });
 });
 
+describe('власний облік з 2027-01', () => {
+  const OWN_CONFIRMED = Object.fromEntries(
+    [...manualChecks('2027-01')].map((c) => [c.id, true]),
+  ) as ChecklistInput['confirmations'];
+  const january = (over: Partial<ChecklistInput> = {}) =>
+    ready({ year: 2027, month: 1, report: undefined, confirmations: OWN_CONFIRMED, ...over });
+
+  it('межа: грудень 2026 ще з бухгалтером, січень 2027 уже свій', () => {
+    expect(isOwnBooksPeriod('2026-12')).toBe(false);
+    expect(isOwnBooksPeriod('2027-01')).toBe(true);
+    expect(isOwnBooksPeriod('2028-05')).toBe(true);
+  });
+
+  it('пункту звірки немає, ручні пункти подання, платежів, сальдо й виписки є', () => {
+    const items = closingChecklist(january());
+    expect(items.some((i) => i.id === 'reconciliation')).toBe(false);
+    for (const c of OWN_BOOKS_CHECKS) expect(byId(items, c.id)).toMatchObject({ kind: 'manual', done: true });
+    expect(items.map((i) => i.id)).toEqual([
+      'documents',
+      'ksef',
+      'filed',
+      'paid',
+      'eusBalance',
+      'ezusBalance',
+      'bank',
+      'calc',
+      'settings',
+      'fx',
+      'previous',
+    ]);
+  });
+
+  it('без еталона бухгалтера січень 2027 можна закрити', () => {
+    expect(canClose(closingChecklist(january()))).toBe(true);
+  });
+
+  it('кожен непідтверджений пункт власного обліку блокує закриття', () => {
+    for (const c of OWN_BOOKS_CHECKS) {
+      const items = closingChecklist(january({ confirmations: { ...OWN_CONFIRMED, [c.id]: false } }));
+      expect(byId(items, c.id).done).toBe(false);
+      expect(canClose(items)).toBe(false);
+    }
+  });
+
+  it('автоматичні перевірки й попередній місяць діють і далі', () => {
+    expect(canClose(closingChecklist(january({ hasSettings: false })))).toBe(false);
+    expect(canClose(closingChecklist(january({ month: 2, previousClosed: false })))).toBe(false);
+    expect(canClose(closingChecklist(january({ month: 2, previousClosed: true })))).toBe(true);
+  });
+
+  it("до 2027 пунктів власного обліку немає, а звірка обов'язкова", () => {
+    const items = closingChecklist(ready({ year: 2026, month: 12, report: undefined }));
+    expect(items.some((i) => OWN_BOOKS_CHECKS.some((c) => c.id === i.id))).toBe(false);
+    expect(byId(items, 'reconciliation').done).toBe(false);
+    expect(canClose(items)).toBe(false);
+  });
+});
+
 describe('closedRecord / reopenedRecord', () => {
   const now = new Date('2026-10-22T10:00:00.000Z');
 
@@ -143,6 +205,20 @@ describe('closedRecord / reopenedRecord', () => {
     const open = reopenedRecord(closed, later);
     expect(open).toEqual({ status: 'open', confirmations: { documents: true }, reopenedAt: later.toISOString() });
     expect('snapshot' in open).toBe(false);
+  });
+
+  it('повторне відкриття скидає позначки подання, платежів, сальдо й виписки', () => {
+    const confirmations = {
+      documents: true,
+      ksef: true,
+      filed: true,
+      paid: true,
+      eusBalance: true,
+      ezusBalance: true,
+      bank: true,
+    };
+    const open = reopenedRecord(closedRecord(result, confirmations, 3, now), now);
+    expect(open.confirmations).toEqual({ documents: true, ksef: true });
   });
 });
 

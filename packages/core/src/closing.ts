@@ -5,6 +5,7 @@
  */
 
 import { documentDates, type LedgerDocument } from './document';
+import { jpkPeriod } from './jpk';
 import { stableStringify } from './json';
 import { isReconciled, type MonthReport, type ReferencePart } from './reference';
 import type { MonthResult } from './tax';
@@ -17,13 +18,36 @@ export const REFERENCE_PART_LABELS: Record<ReferencePart, string> = {
   pitAdvance: 'zaliczka PIT',
 };
 
-/** Перевірки, які власник підтверджує сам: програма не бачить повноти внесених документів */
-export type ManualCheck = 'documents' | 'ksef';
+/**
+ * Перший місяць власного обліку: з нього JPK, DRA і zaliczki подає та сплачує власник, а еталона бухгалтера
+ * для звірки немає. Місяці до нього закриваються після звірки з бухгалтером.
+ */
+export const OWN_BOOKS_FROM = '2027-01';
 
+/** Місяць 'YYYY-MM' ведеться власним обліком (без еталона бухгалтера) */
+export const isOwnBooksPeriod = (period: string) => period >= OWN_BOOKS_FROM;
+
+/** Перевірки, які власник підтверджує сам: програма не бачить повноти документів, подань і платежів */
+export type ManualCheck = 'documents' | 'ksef' | 'filed' | 'paid' | 'eusBalance' | 'ezusBalance' | 'bank';
+
+/** Ручні пункти кожного місяця */
 export const MANUAL_CHECKS: { id: ManualCheck; label: string }[] = [
   { id: 'documents', label: 'Усі документи місяця внесено (продаж, витрати, рахунки з-за кордону)' },
   { id: 'ksef', label: 'Вхідні з KSeF розібрано' },
 ];
+
+/** Ручні пункти власного обліку: замість звірки з бухгалтером власник перевіряє подання, платежі й сальдо */
+export const OWN_BOOKS_CHECKS: { id: ManualCheck; label: string }[] = [
+  { id: 'filed', label: 'JPK_V7M і DRA за місяць подано, UPO збережено' },
+  { id: 'paid', label: 'Сплачено: składki ZUS, zaliczka PIT і VAT за місяць' },
+  { id: 'eusBalance', label: 'Сальдо в e-Urząd Skarbowy (Rozliczenia) без заборгованості' },
+  { id: 'ezusBalance', label: 'Сальдо в eZUS (Składki i salda) без заборгованості' },
+  { id: 'bank', label: 'Виписка банку: платежі місяця списано, суми збігаються' },
+];
+
+/** Ручні пункти чекліста для місяця 'YYYY-MM' */
+export const manualChecks = (period: string) =>
+  isOwnBooksPeriod(period) ? [...MANUAL_CHECKS, ...OWN_BOOKS_CHECKS] : MANUAL_CHECKS;
 
 /** Запис periods/{yyyy-mm}. Без запису місяць відкритий. */
 export interface PeriodRecord {
@@ -52,10 +76,11 @@ export interface CheckItem {
 }
 
 export interface ChecklistInput {
+  year: number;
   month: number;
   /** Розрахунок місяця; null, якщо рік не вдалося порахувати */
   result: MonthResult | null;
-  /** Звіт звірки за місяць; undefined, якщо його немає */
+  /** Звіт звірки за місяць; undefined, якщо його немає. Для власного обліку не потрібен. */
   report: MonthReport | undefined;
   confirmations: Partial<Record<ManualCheck, boolean>>;
   /** Попередній місяць закрито (для січня не потрібно) */
@@ -64,10 +89,14 @@ export interface ChecklistInput {
   hasSettings: boolean;
 }
 
-/** Чекліст закриття: автоматичні перевірки й ручні підтвердження */
+/**
+ * Чекліст закриття: автоматичні перевірки й ручні підтвердження. Місяці до OWN_BOOKS_FROM вимагають звірки з
+ * еталоном бухгалтера; з OWN_BOOKS_FROM її замінюють ручні пункти про подання, платежі, сальдо й виписку.
+ */
 export function closingChecklist(input: ChecklistInput): CheckItem[] {
   const { result, report } = input;
-  const reconciled = isReconciled(report);
+  const period = jpkPeriod({ year: input.year, month: input.month });
+  const ownBooks = isOwnBooksPeriod(period);
   const reconciliationDetail = (): string | undefined => {
     if (!report?.hasReference) return 'Немає еталона за місяць';
     const problems: string[] = [];
@@ -78,7 +107,7 @@ export function closingChecklist(input: ChecklistInput): CheckItem[] {
     return problems.length > 0 ? problems.join('. ') : undefined;
   };
   return [
-    ...MANUAL_CHECKS.map((c): CheckItem => ({
+    ...manualChecks(period).map((c): CheckItem => ({
       id: c.id,
       label: c.label,
       kind: 'manual',
@@ -110,13 +139,17 @@ export function closingChecklist(input: ChecklistInput): CheckItem[] {
             ? `Документів без курсу: ${result.missingFxRates}`
             : undefined,
     },
-    {
-      id: 'reconciliation',
-      label: 'Звірку з бухгалтером пройдено (еталон повний, непояснених різниць немає)',
-      kind: 'auto',
-      done: reconciled,
-      detail: reconciliationDetail(),
-    },
+    ...(ownBooks
+      ? []
+      : [
+          {
+            id: 'reconciliation',
+            label: 'Звірку з бухгалтером пройдено (еталон повний, непояснених різниць немає)',
+            kind: 'auto',
+            done: isReconciled(report),
+            detail: reconciliationDetail(),
+          } satisfies CheckItem,
+        ]),
     {
       id: 'previous',
       label: 'Попередній місяць закрито',
@@ -148,9 +181,15 @@ export function closedRecord(
   };
 }
 
-/** Відкритий запис після повторного відкриття: знімок прибирається, підтвердження лишаються */
+/**
+ * Відкритий запис після повторного відкриття: знімок прибирається, підтвердження документів лишаються.
+ * Позначки власного обліку (подання, платежі, сальдо, виписка) скидаються: корекція місяця змінює суми, тож
+ * korektę JPK, доплату й сальдо треба підтвердити заново.
+ */
 export function reopenedRecord(previous: PeriodRecord, now: Date): PeriodRecord {
-  return { status: 'open', confirmations: { ...previous.confirmations }, reopenedAt: now.toISOString() };
+  const confirmations = { ...previous.confirmations };
+  for (const c of OWN_BOOKS_CHECKS) delete confirmations[c.id];
+  return { status: 'open', confirmations, reopenedAt: now.toISOString() };
 }
 
 export interface SnapshotDrift {
