@@ -41,8 +41,7 @@ import {
 import { writeErrorMessage } from '../data/writeError';
 import { EMPTY_SETTINGS } from '../settings/settingsForm';
 import { downloadText, readFileText } from './files';
-
-const YEARS = Object.keys(TAX_CONFIG);
+import { defaultYear, TAX_YEARS } from '../years';
 
 /** Скільки записів-розбіжностей показувати: решта лише числом */
 const MAX_DETAILS = 30;
@@ -115,7 +114,7 @@ function CountsTable({ backup, label }: { backup: Backup; label: string }) {
 export function BackupPage() {
   const { state: auth } = useAuth();
   const uid = auth.status === 'signedIn' ? auth.user.uid : null;
-  const [year, setYear] = useState(YEARS.at(-1)!);
+  const [year, setYear] = useState(defaultYear);
   const data = useBackupData(Number(year));
 
   const [file, setFile] = useState<File | null>(null);
@@ -175,7 +174,14 @@ export function BackupPage() {
     <Stack maw={900}>
       <Group justify="space-between" align="end">
         <Title order={2}>Бекап</Title>
-        <Select label="Рік" data={YEARS} value={year} onChange={(v) => v && setYear(v)} allowDeselect={false} w={120} />
+        <Select
+          label="Рік"
+          data={TAX_YEARS}
+          value={year}
+          onChange={(v) => v && setYear(v)}
+          allowDeselect={false}
+          w={120}
+        />
       </Group>
       <Text size="sm" c="dimmed">
         Експорт року: документи, налаштування, еталон, стан місяців, правила контрагентів і категорій та потрібні курси

@@ -43,8 +43,7 @@ import {
   type DiffStatus,
   type ReferenceForm,
 } from './referenceForm';
-
-const YEARS = Object.keys(TAX_CONFIG);
+import { defaultYear, TAX_YEARS } from '../years';
 
 const FORM_FIELDS: { key: keyof ReferenceForm; label: string }[] = [
   { key: 'col9', label: 'KPiR, кол. 9' },
@@ -252,7 +251,7 @@ function MonthPanel({ uid, month, reference }: { uid: string; month: MonthReport
 export function ReconciliationPage() {
   const { state } = useAuth();
   const uid = state.status === 'signedIn' ? state.user.uid : null;
-  const [year, setYear] = useState(YEARS.at(-1)!);
+  const [year, setYear] = useState(defaultYear);
   const cfg = TAX_CONFIG[Number(year)]!;
 
   const docs = useDocuments();
@@ -302,7 +301,7 @@ export function ReconciliationPage() {
           )}
           <Select
             label="Рік"
-            data={YEARS}
+            data={TAX_YEARS}
             value={year}
             onChange={(v) => v && setYear(v)}
             allowDeselect={false}

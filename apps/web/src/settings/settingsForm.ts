@@ -1,4 +1,4 @@
-import type { YearSettings } from '@jdg/core';
+import type { DecemberCarryOver, YearSettings } from '@jdg/core';
 import { fromGrosze, toGrosze } from '../format';
 
 /** Поля форми налаштувань року: суми — у злотих, як їх показує NumberInput */
@@ -24,6 +24,21 @@ export function toSettingsForm(s: YearSettings | null): SettingsForm {
     contributionHolidayMonth: s?.contributionHolidayMonth ? String(s.contributionHolidayMonth) : '',
     healthAsCost: s?.healthAsCost ?? true,
     openingVatCarry: s?.openingVatCarry ? fromGrosze(s.openingVatCarry) : '',
+  };
+}
+
+/**
+ * Підставляє в форму перенесення з грудня попереднього року (дохід, składki, надвишка VAT).
+ * Решта полів (chorobowa, wakacje, zdrowotna в kosztach) лишається як у формі.
+ */
+export function withCarryOver(form: SettingsForm, carry: DecemberCarryOver): SettingsForm {
+  return {
+    ...form,
+    prevDecemberIncome: fromGrosze(carry.prevDecemberIncome),
+    prevDecemberSocial: fromGrosze(carry.prevDecemberContributions.social),
+    prevDecemberFp: fromGrosze(carry.prevDecemberContributions.fp),
+    prevDecemberHealth: fromGrosze(carry.prevDecemberContributions.health),
+    openingVatCarry: carry.openingVatCarry ? fromGrosze(carry.openingVatCarry) : '',
   };
 }
 

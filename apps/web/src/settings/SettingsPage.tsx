@@ -1,4 +1,4 @@
-import { TAX_CONFIG, type YearSettings } from '@jdg/core';
+import { decemberCarryOver, TAX_CONFIG, type DecemberCarryOver, type YearSettings } from '@jdg/core';
 import {
   Alert,
   Button,
@@ -13,10 +13,12 @@ import {
   Title,
 } from '@mantine/core';
 import { useState } from 'react';
+import { useLedgerYear } from '../accounting/useLedgerYear';
 import { useAuth } from '../auth/AuthContext';
 import { saveYearSettings, useYearSettings } from '../data/hooks';
+import { formatPln } from '../format';
 import { MONTH_NAMES } from '../reconciliation/referenceForm';
-import { fromSettingsForm, toSettingsForm, type SettingsForm } from './settingsForm';
+import { fromSettingsForm, toSettingsForm, withCarryOver, type SettingsForm } from './settingsForm';
 
 const YEARS = Object.keys(TAX_CONFIG);
 
@@ -28,6 +30,51 @@ const amountProps = {
   suffix: ' zł',
   hideControls: true,
 } as const;
+
+/**
+ * Перенесення з розрахунку грудня попереднього року: показує суми і підставляє їх у форму (без збереження).
+ * Для року без ставок попереднього року нічого не показує.
+ */
+function CarryOverFromDecember({ year, onApply }: { year: number; onApply: (carry: DecemberCarryOver) => void }) {
+  const prev = useLedgerYear(year - 1);
+  if (prev.status === 'loading') return <Loader size="sm" aria-label="Розрахунок грудня" />;
+  if (prev.status === 'error') {
+    return (
+      <Alert color="red">
+        Не вдалося прочитати дані {year - 1}: {prev.error.message}
+      </Alert>
+    );
+  }
+  const carry = prev.results ? decemberCarryOver(prev.results) : null;
+  if (!carry) {
+    return (
+      <Text size="sm" c="dimmed">
+        Розрахунок {year - 1} року не вдався{prev.error ? `: ${prev.error}` : ''}. Суми за грудень внесіть вручну.
+      </Text>
+    );
+  }
+  const c = carry.prevDecemberContributions;
+  return (
+    <Alert color="blue" title={`Перенесення з розрахунку грудня ${year - 1}`}>
+      <Stack gap="xs">
+        <Text size="sm">
+          Дохід за грудень {formatPln(carry.prevDecemberIncome)} zł; składki: społeczne {formatPln(c.social)} zł, FP{' '}
+          {formatPln(c.fp)} zł, zdrowotna {formatPln(c.health)} zł; надвишка VAT {formatPln(carry.openingVatCarry)} zł.
+        </Text>
+        <Text size="sm">
+          Перед збереженням звірте з DRA і JPK_V7M бухгалтера за грудень {year - 1}: якщо вони різняться, правильні його
+          цифри.
+          {!prev.hasSettings && ` Налаштування ${year - 1} року не заповнені, тож розрахунок може бути неточним.`}
+        </Text>
+        <Group>
+          <Button size="xs" variant="light" onClick={() => onApply(carry)}>
+            Підставити у форму
+          </Button>
+        </Group>
+      </Stack>
+    </Alert>
+  );
+}
 
 function SettingsEditor({ uid, year, saved }: { uid: string; year: number; saved: YearSettings | null }) {
   const [form, setForm] = useState<SettingsForm>(() => toSettingsForm(saved));
@@ -91,6 +138,15 @@ function SettingsEditor({ uid, year, saved }: { uid: string; year: number; saved
       <Title order={3} size="h4">
         Грудень {year - 1}
       </Title>
+      {TAX_CONFIG[year - 1] !== undefined && (
+        <CarryOverFromDecember
+          year={year}
+          onApply={(carry) => {
+            setForm((f) => withCarryOver(f, carry));
+            setState({ kind: 'idle' });
+          }}
+        />
+      )}
       <NumberInput
         label="Дохід за грудень"
         description="Від нього рахується zdrowotna за січень (рядок «Kwota dochodu» у DRA за січень)"

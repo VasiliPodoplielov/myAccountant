@@ -183,30 +183,52 @@ describe('sendReminders', () => {
   });
 
   it('немає ставок на поточний рік — повідомляє власника раз на місяць', async () => {
+    // ставок на 2028 немає (TAX_CONFIG закінчується 2027 роком)
     const first = fakeStore();
     const { notifier, sent } = fakeNotifier();
-    await sendReminders({ store: first.store, notifier, today: '2027-02-17' });
+    await sendReminders({ store: first.store, notifier, today: '2028-02-17' });
     expect(sent).toHaveLength(1);
-    expect(sent[0]).toContain('Немає ставок податків на 2027 рік');
-    expect(first.marked).toEqual([noRatesKey('2027-02-17')]);
+    expect(sent[0]).toContain('Немає ставок податків на 2028 рік');
+    expect(first.marked).toEqual([noRatesKey('2028-02-17')]);
 
     const sameMonth = fakeStore({ sent: first.marked });
-    await sendReminders({ store: sameMonth.store, notifier, today: '2027-02-18' });
+    await sendReminders({ store: sameMonth.store, notifier, today: '2028-02-18' });
     expect(sent).toHaveLength(1);
 
     const nextMonth = fakeStore({ sent: first.marked });
-    await sendReminders({ store: nextMonth.store, notifier, today: '2027-03-01' });
+    await sendReminders({ store: nextMonth.store, notifier, today: '2028-03-01' });
     expect(sent).toHaveLength(2);
   });
 
   it('у січні без нових ставок усе одно нагадує про грудень', async () => {
-    const december = { ...invoice, issueDate: '2026-12-15' };
+    const december = { ...invoice, issueDate: '2027-12-15' };
     const { store } = fakeStore({ data: { docs: [december] } });
     const { notifier, sent } = fakeNotifier();
-    await sendReminders({ store, notifier, today: '2027-01-20' });
+    await sendReminders({ store, notifier, today: '2028-01-20' });
     expect(sent).toHaveLength(2);
-    expect(sent[0]).toContain('Немає ставок податків на 2027 рік');
+    expect(sent[0]).toContain('Немає ставок податків на 2028 рік');
     expect(sent[1]).toContain('(12)');
+  });
+
+  it('20.01.2027: нагадує про грудень 2026 і рахує обидва роки', async () => {
+    const december = { ...invoice, issueDate: '2026-12-15' };
+    const { store, loaded, marked } = fakeStore({ data: { docs: [december] } });
+    const { notifier, sent } = fakeNotifier();
+    await sendReminders({ store, notifier, today: '2027-01-20' });
+    expect(loaded).toEqual([2026, 2027]);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).not.toContain('Немає ставок');
+    expect(sent[0]).toContain('(12)');
+    expect(marked).toEqual([reminderKey('2027-01-20', 0)]);
+  });
+
+  it('19.02.2027: за 3 дні до 22.02 (20.02 — субота) — składki за січень 2027 за новими ставками', async () => {
+    const { store, marked } = fakeStore({ data: { docs: [], settings: null } });
+    const { notifier, sent } = fakeNotifier();
+    await sendReminders({ store, notifier, today: '2027-02-19' });
+    expect(marked).toEqual([reminderKey('2027-02-22', 3)]);
+    expect(sent[0]).toContain(formatZloty(190_466));
+    expect(sent[0]).toContain(formatZloty(43_254));
   });
 
   it('у день без термінів нічого не робить', async () => {
