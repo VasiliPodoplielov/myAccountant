@@ -670,11 +670,12 @@ meta/allowlist             # email власника
 
 **PROD на сервері (2026-12-21).** `ksef-sync` розгорнуто на сервері Oracle Cloud (`/opt/jdg-ledger/apps/ksef-sync`, налаштування в `/etc/jdg-ledger/ksef-sync.env`), вхід сертифікатом KSeF типу Authentication (дійсний до 21.12.2028, замінити в листопаді 2028), `KSEF_SYNC_FROM=2026-12-01`, сповіщення в Telegram увімкнені, `ksef-sync.timer` увімкнений. Перший запуск: витрати — нових 2 з 2, доходи — 0, без `parseError` і `hashMismatch`; суми з оригіналами фактур не звірялися.
 
+**Правила Firestore (2026-12-22).** `firestore.rules` з `dev` задеплоєно (`firebase deploy --only firestore:rules`): опублікована версія збігається з файлом у репозиторії, зокрема правила `ksefInbox` і `ksefSync`.
+
 **Лишилося:**
 
-1. Задеплоїти `firestore.rules` (`firebase deploy --only firestore:rules`). Перевірено 2026-12-21: задеплоєна версія від 27.10.2026, `ksefInbox` у ній є, правила `ksefSync` немає (сервісу не потрібні, потрібні екрану етапу 10).
-2. Етап 10 позначає вхідні, чий номер KSeF уже є в документах: синхронізація йде з грудня 2026.
-3. Service account: перевірено 2026-12-21, акаунт `jdg-notify` має лише роль Cloud Datastore User. Окремо активний ключ стандартного `firebase-adminsdk` від 06.11.2026 з ширшими ролями. Перевірити на сервері `client_email` у файлі ключа; якщо там `jdg-notify`, ключ `firebase-adminsdk` видалити, якщо він ніде не потрібен.
+1. Етап 10 позначає вхідні, чий номер KSeF уже є в документах: синхронізація йде з грудня 2026.
+2. Service account: перевірено 2026-12-21, акаунт `jdg-notify` має лише роль Cloud Datastore User. Окремо активний ключ стандартного `firebase-adminsdk` від 06.11.2026 з ширшими ролями. Перевірити на сервері `client_email` у файлі ключа; якщо там `jdg-notify`, ключ `firebase-adminsdk` видалити, якщо він ніде не потрібен.
 
 #### Етап 9.1. Сповіщення в Telegram ✅
 
