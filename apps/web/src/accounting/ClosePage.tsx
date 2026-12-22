@@ -117,6 +117,7 @@ export function ClosePage() {
   const result = ledger.results?.[month - 1] ?? null;
   const previousClosed = month === 1 || isClosed(ledger.periods, periodKey(year, month - 1));
   const items = closingChecklist({
+    year,
     month,
     result,
     report: reports?.[month - 1],
@@ -125,6 +126,7 @@ export function ClosePage() {
     hasSettings: ledger.hasSettings,
   });
   const ready = canClose(items);
+  const needsReconciliation = items.some((i) => i.id === 'reconciliation');
   const drift = closed && record.snapshot && result ? snapshotDrift(record.snapshot, result) : [];
   const laterClosed = laterClosedPeriods(ledger.periods, period);
   // документи місяця, яким firestore.rules ще не можуть перевірити місяць (записані до правила)
@@ -261,10 +263,15 @@ export function ClosePage() {
             </Button>
             {!ready && (
               <Text size="sm" c="dimmed">
-                Закрити можна, коли виконано всі пункти.{' '}
-                <Anchor component={Link} to="/reconciliation" size="sm">
-                  Звірка
-                </Anchor>
+                Закрити можна, коли виконано всі пункти.
+                {needsReconciliation && (
+                  <>
+                    {' '}
+                    <Anchor component={Link} to="/reconciliation" size="sm">
+                      Звірка
+                    </Anchor>
+                  </>
+                )}
               </Text>
             )}
           </Group>

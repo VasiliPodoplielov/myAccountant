@@ -188,6 +188,58 @@ describe('чекліст закриття', () => {
   });
 });
 
+describe('власний облік з 2027-01', () => {
+  const OWN_CONFIRMED = {
+    ...CONFIRMED,
+    filed: true,
+    paid: true,
+    eusBalance: true,
+    ezusBalance: true,
+    bank: true,
+  };
+
+  beforeEach(() => {
+    mocks.references = {};
+  });
+
+  it('замість звірки — ручні пункти подання, платежів, сальдо й виписки', () => {
+    setup('/close/2027/1');
+    for (const label of [
+      /JPK_V7M і DRA за місяць подано/,
+      /Сплачено: składki ZUS, zaliczka PIT і VAT/,
+      /Сальдо в e-Urząd Skarbowy/,
+      /Сальдо в eZUS/,
+      /Виписка банку/,
+    ]) {
+      expect((screen.getByLabelText(label) as HTMLInputElement).checked).toBe(false);
+    }
+    expect(screen.queryByText(/Звірку з бухгалтером/)).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Звірка' })).toBeNull();
+    expect(closeButton().disabled).toBe(true);
+  });
+
+  it('усе підтверджено: січень 2027 закривається без еталона бухгалтера', () => {
+    mocks.periods = { '2027-01': { status: 'open', confirmations: OWN_CONFIRMED } };
+    setup('/close/2027/1');
+    expect(closeButton().disabled).toBe(false);
+  });
+
+  it('підтвердження сальдо eZUS записується в periods/2027-01', async () => {
+    const user = setup('/close/2027/1');
+    await user.click(screen.getByLabelText(/Сальдо в eZUS/));
+    await waitFor(() => expect(mocks.savePeriod).toHaveBeenCalledTimes(1));
+    expect(mocks.savePeriod).toHaveBeenCalledWith('u1', '2027-01', {
+      status: 'open',
+      confirmations: { ezusBalance: true },
+    });
+  });
+
+  it('у 2026 році посилання на звірку лишається', () => {
+    setup();
+    expect(screen.getByRole('link', { name: 'Звірка' })).toBeTruthy();
+  });
+});
+
 describe('закриття', () => {
   beforeEach(() => {
     mocks.periods = { '2026-02': closed(), '2026-03': { status: 'open', confirmations: CONFIRMED } };
